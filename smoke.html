@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Planner smoke test</title><p id="out">RUNNING</p><iframe src="./index.html" title="Yelp Camp test frame"></iframe>
+<script>
+const frame=document.querySelector('iframe'), out=document.querySelector('#out');
+const fail=e=>{out.textContent='FAIL: '+e.message};
+function check(v,m){if(!v)throw Error(m)}
+function loaded(){return new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}))}
+const once=loaded();
+async function run(){
+ await once;
+ let d=frame.contentDocument,w=frame.contentWindow;
+ w.localStorage.removeItem('yelp-camp.shortlist.v1');
+ let pending=loaded(); w.location.reload(); await pending;
+ d=frame.contentDocument; w=frame.contentWindow;
+ let id=x=>d.getElementById(x);
+ check(d.querySelectorAll('article').length===4,'initial cards');
+ id('query').value='shore';id('query').dispatchEvent(new w.Event('input'));
+ check(d.querySelectorAll('article').length===1,'search narrows cards');
+ id('setting').value='Forest';id('setting').dispatchEvent(new w.Event('change'));
+ check(id('status').textContent.startsWith('No campsites'),'combined filters show empty state');
+ id('filters').reset();await Promise.resolve();
+ check(d.querySelectorAll('article').length===4,'reset restores cards');
+ id('result-reed').click();check(id('saved').textContent.includes('Reedlight Shore'),'save updates shortlist');
+ pending=loaded();w.location.reload();await pending;d=frame.contentDocument;
+ check(id('saved').textContent.includes('Reedlight Shore'),'save persists after reload');
+ id('saved-reed').click();check(id('saved').textContent.includes('No campsites saved'),'remove updates shortlist');
+ out.textContent='PASS: initial results, search, filters, reset, save, reload, remove';
+}
+run().catch(fail);
+</script>
