@@ -1,1 +1,6 @@
-
+{
+  "name": "yelp-camp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dependency-free fictional campground discovery and trip shortlist demo"
+}
