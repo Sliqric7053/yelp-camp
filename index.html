@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yelp Camp | Demo trip planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#213526;font:1rem/1.55 system-ui,sans-serif}header{background:#234633;color:#fff;padding:3rem max(1.25rem,calc((100vw - 64rem)/2))}h1{font:clamp(2.6rem,6vw,4.7rem)/1 Georgia,serif;margin:.3rem 0}main{max-width:66rem;margin:auto;padding:1.25rem}form{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}label{display:grid;gap:.3rem;font-weight:600}input,select,button{padding:.55rem .75rem;border-radius:.5rem;border:1px solid #536455;font:inherit}button{background:#234633;color:white;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ad5803;outline-offset:3px}#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}article,#plan{background:#fff;border:1px solid #c0cdbd;border-radius:.8rem;padding:1rem}article h3{margin:.25rem 0}small{font-weight:600}#plan{margin-top:2rem}ul{padding-left:1.4rem}li+li{margin-top:.65rem}
+</style>
+<body><header><small>TRIP PLANNER · FICTIONAL DEMO</small><h1>Yelp Camp</h1><p>Browse sample campsites and put together a shortlist for your next trip.</p></header>
+<main><h2>Explore campsites</h2><p>These are fictional listings and sample reviews, not real businesses or bookable places.</p>
+<form role="search" id="filters"><label>Search campsites<input id="query" type="search" placeholder="Name, setting or amenity"></label>
+<label>Setting<select id="setting"><option value="">All settings</option><option>Forest</option><option>Lakeside</option><option>Meadow</option></select></label><button type="reset">Clear filters</button></form>
+<p id="status" role="status"></p><section id="results" aria-label="Campsite results"></section>
+<section id="plan" aria-labelledby="plan-title"><h2 id="plan-title">My shortlist</h2><p id="storage-note">Saved in this browser only.</p><div id="saved"></div></section></main>
+<script>
+'use strict';
+const sites=[
+ {id:'fern',name:'Fern Hollow',setting:'Forest',amenities:'Tent pitches, drinking water',review:'The shaded pitches were quiet in the evening.',score:4},
+ {id:'reed',name:'Reedlight Shore',setting:'Lakeside',amenities:'Tent pitches, toilets',review:'We liked the easy walk down to the shore.',score:5},
+ {id:'lark',name:'Lark Meadow',setting:'Meadow',amenities:'Campervan pitches, drinking water',review:'An open spot with a clear view of the stars.',score:4},
+ {id:'pine',name:'Pine Lantern',setting:'Forest',amenities:'Tent pitches, toilets',review:'The sheltered clearing was nice on a windy night.',score:4}
+];
+const key='yelp-camp.shortlist.v1';
+const byId=id=>document.getElementById(id);
+let saved=new Set();
+function storageUnavailable(){byId('storage-note').textContent='Browser storage is unavailable. This shortlist lasts until you close or reload the page.'}
+try{
+ const stored=JSON.parse(localStorage.getItem(key) || '[]');
+ if(Array.isArray(stored)) saved=new Set(stored.filter(id=>sites.some(site=>site.id===id)));
+}catch{storageUnavailable()}
+function el(tag,content){const item=document.createElement(tag);item.textContent=content;return item}
+function toggle(site,source){
+ if(saved.has(site.id)) saved.delete(site.id); else saved.add(site.id);
+ try{localStorage.setItem(key,JSON.stringify([...saved]))}catch{storageUnavailable()}
+ render();
+ const matching=byId(source+'-'+site.id);
+ (matching||byId('plan-title')).focus();
+}
+function render(){
+ const term=byId('query').value.trim().toLowerCase(), setting=byId('setting').value;
+ const matches=sites.filter(site=>(!setting||site.setting===setting)&&[site.name,site.setting,site.amenities].join(' ').toLowerCase().includes(term));
+ byId('status').textContent=matches.length===0?'No campsites match. Try changing or clearing the filters.':matches.length+' campsite'+(matches.length===1?'':'s')+' found';
+ byId('results').replaceChildren(...matches.map(site=>{
+  const card=el('article','');
+  const review=el('details','');
+  review.append(el('summary','Sample review: '+site.score+' / 5'),el('p',site.review));
+  const button=el('button',saved.has(site.id)?'Remove from shortlist':'Save to shortlist');
+  button.id='result-'+site.id;
+  button.setAttribute('aria-label',button.textContent+': '+site.name);
+  button.onclick=()=>toggle(site,'result');
+  card.append(el('small',site.setting),el('h3',site.name),el('p',site.amenities),review,button);
+  return card;
+ }));
+ const list=el('ul','');
+ for(const site of sites.filter(site=>saved.has(site.id))){
+  const item=el('li',site.name+' ');
+  const remove=el('button','Remove');
+  remove.id='saved-'+site.id;
+  remove.setAttribute('aria-label','Remove '+site.name+' from shortlist');
+  remove.onclick=()=>toggle(site,'saved');
+  item.append(remove);list.append(item);
+ }
+ byId('saved').replaceChildren(saved.size?list:el('p','No campsites saved yet.'));
+}
+byId('plan-title').tabIndex=-1;
+byId('filters').addEventListener('submit',e=>e.preventDefault());
+byId('filters').addEventListener('reset',()=>queueMicrotask(render));
+byId('query').addEventListener('input',render);
+byId('setting').addEventListener('change',render);
+render();
+</script></body></html>
